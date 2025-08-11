@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Virtual Flipping Card with 3D Flip</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=High+Tower+Text&display=swap');
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #a3d5f7; /* soft ocean blue base */
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(163 213 247 / 0.3), transparent 25%),
+      radial-gradient(circle at 80% 30%, rgba(123 191 227 / 0.2), transparent 20%),
+      radial-gradient(circle at 50% 80%, rgba(93 172 207 / 0.15), transparent 15%);
+    background-repeat: no-repeat;
+    background-size: cover;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'High Tower Text', serif;
+    color: #222;
+    user-select: none;
+    font-size: 18px;
+    overflow-x: hidden;
+    padding: 40px 20px;
+  }
+
+  .card-container {
+    perspective: 1200px;
+    max-width: 540px;
+    width: 100%;
+    position: relative;
+    z-index: 2;
+  }
+
+  .card {
+    background: white;
+    border-radius: 20px;
+    border: 3px solid #649bd3; /* changed border to complement ocean blue */
+    box-shadow:
+      0 12px 28px rgba(100, 155, 211, 0.4),
+      inset 0 0 80px rgba(100, 155, 211, 0.15);
+    box-sizing: border-box;
+    position: relative;
+    cursor: pointer;
+    height: 400px;
+    width: 100%;
+    max-width: 540px;
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .card.flipped {
+    transform: rotateY(180deg);
+  }
+
+  .card .front, .card .back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 20px;
+    backface-visibility: hidden;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 50px;
+    user-select: text;
+  }
+
+  .card .front {
+    z-index: 2;
+  }
+  .card .back {
+    transform: rotateY(180deg);
+    color: #222;
+    background: #e5f1fb; /* very light ocean blue background */
+  }
+
+  .card .back p {
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 10px;
+    box-sizing: content-box;
+    white-space: pre-line;
+  }
+
+  h2 {
+    margin: 0 0 18px 0;
+    color: #2a5d8f; /* ocean blue darker */
+    font-weight: 700;
+    font-size: 30px;
+    line-height: 1.2;
+  }
+
+  p {
+    margin: 0 auto;
+    max-width: 440px;
+    white-space: pre-line;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+
+  .tap-for-more {
+    max-width: 540px;
+    width: 100%;
+    text-align: right;
+    color: #4a8adf;
+    font-style: italic;
+    font-size: 16px;
+    margin-top: 16px;
+    user-select: none;
+    font-weight: 600;
+    transition: opacity 0.5s ease;
+  }
+  .tap-for-more.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #surprise-btn {
+    margin-top: 28px;
+    padding: 14px 28px;
+    font-size: 18px;
+    background-color: #4a8adf;
+    border: none;
+    border-radius: 12px;
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(74, 138, 223, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+    z-index: 3;
+    max-width: 540px;
+    width: 100%;
+  }
+  #surprise-btn.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  #cat-container {
+    margin-top: 36px;
+    display: none;
+    position: relative;
+    z-index: 4;
+    max-width: 540px;
+    width: 100%;
+    text-align: center;
+    cursor: pointer;
+  }
+  #cat-container img {
+    width: 100%;
+    max-width: 400px;
+    border-radius: 20px;
+    box-shadow: 0 16px 36px rgba(74, 138, 223, 0.4);
+    display: inline-block;
+  }
+
+  #back-to-start-btn {
+    display: none;
+    margin-top: 20px;
+    padding: 12px 26px;
+    font-size: 17px;
+    background-color: #2a5d8f;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    max-width: 540px;
+    width: 100%;
+    box-shadow: 0 5px 14px rgba(42, 93, 143, 0.6);
+    transition: background-color 0.3s ease;
+  }
+  #back-to-start-btn:hover {
+    background-color: #1b3b5a;
+  }
+
+  #love-rain {
+    position: fixed;
+    pointer-events: none;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: visible;
+    z-index: 3;
+  }
+
+  .heart {
+    position: absolute;
+    color: #4a90e2;
+    font-size: 24px;
+    opacity: 0.9;
+    animation-name: heart-fall, heart-fade;
+    animation-timing-function: linear, ease-in;
+    animation-iteration-count: 1;
+  }
+
+  @keyframes heart-fall {
+    0% {
+      transform: translateY(-30px) scale(1) rotate(0deg);
+      opacity: 0.9;
+    }
+    100% {
+      transform: translateY(110vh) scale(1.2) rotate(360deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes heart-fade {
+    0% {opacity: 0.9;}
+    80% {opacity: 0.6;}
+    100% {opacity: 0;}
+  }
+</style>
+</head>
+<body>
+
+<div class="card-container" aria-live="polite" aria-atomic="true">
+  <div class="card" id="flip-card" tabindex="0" role="button" aria-pressed="false" aria-label="Flipping card, tap to see more text">
+
+    <div class="front">
+      <h2 id="front-title">I'm Here and I Still Care</h2>
+      <p id="front-text">I hope you are doing well and fine. I miss your sweet smile by the way.</p>
+    </div>
+
+    <div class="back">
+      <h2 id="back-title"></h2>
+      <p id="back-text"></p>
+    </div>
+
+  </div>
+</div>
+
+<div class="tap-for-more" id="tap-for-more">tap for more</div>
+
+<button id="surprise-btn" aria-hidden="true">A little surprise</button>
+
+<div id="cat-container" aria-hidden="true" title="Click to return to start">
+  <img src="https://i.pinimg.com/736x/10/bb/c5/10bbc5109fc6077107d91e76b8fda885.jpg" alt="Cute cat" />
+</div>
+
+<button id="back-to-start-btn" aria-hidden="true">Back to Start</button>
+
+<div id="love-rain" aria-hidden="true"></div>
+
+<script>
+  const flipCard = document.getElementById('flip-card');
+  const frontTitle = document.getElementById('front-title');
+  const frontText = document.getElementById('front-text');
+  const backTitle = document.getElementById('back-title');
+  const backText = document.getElementById('back-text');
+  const tapForMore = document.getElementById('tap-for-more');
+  const surpriseBtn = document.getElementById('surprise-btn');
+  const catContainer = document.getElementById('cat-container');
+  const backToStartBtn = document.getElementById('back-to-start-btn');
+  const loveRain = document.getElementById('love-rain');
+
+  const messages = [
+    {
+      frontTitle: "I'm Here and I Still Care",
+      frontText: "I hope you are doing well and fine. I miss your sweet smile by the way.",
+      backTitle: "",
+      backText: `I know I can be an ass sometimes, but I hope I’m the kind of ass who never stops trying to be better.
+I want to be the ass who’s honest, blunt, and always acting with good intentions—for someone I care about deeply.
+
+I know some things this ass says might have hurt you, but most of the time, it comes from a place deep in this ass’s heart. Because I only want the best for you.
+
+Right now, this ass is just waiting and lurking in the shadows, as you wish. I hope that, in time, you’ll still find room and time for the old bonds that deserve a little love too.
+
+Yes, I was hurt during that darkest time. If you’re willing, maybe we can have a talk. I hope this distance gives both of us a chance to reflect and understand things better.
+
+Maybe that’s all this ass needed. Time.
+
+Until then, this ass will just be here when you want me.`,
+      surpriseVisible: false,
+      tapForMoreVisible: true
+    },
+    {
+      frontTitle: "I'm Here and I Still Care",
+      frontText: `For someone this ass truly cares about, you’d at least be getting a proper letter if either of us ever decided to walk away—because you’re not just anyone in this ass’s life. You’d deserve that much.
+If you weren’t important, you wouldn’t be getting anything from me. So, to answer your question about whether we’re still friends… there, I said it.
+
+Because why? This ass has class.`,
+      backTitle: "",
+      backText: "",
+      surpriseVisible: true,
+      tapForMoreVisible: false
+    }
+  ];
+
+  let stage = 0;
+
+  function updateCard() {
+    if(stage === 0) {
+      frontTitle.textContent = messages[0].frontTitle;
+      frontText.textContent = messages[0].frontText;
+      backTitle.textContent = "";
+      backText.textContent = "";
+      surpriseBtn.classList.remove('visible');
+      surpriseBtn.setAttribute('aria-hidden', 'true');
+      tapForMore.classList.remove('hidden');
+      tapForMore.style.opacity = '1';
+      tapForMore.style.display = 'block';
+      catContainer.style.display = 'none';
+      catContainer.setAttribute('aria-hidden', 'true');
+      backToStartBtn.style.display = 'none';
+      backToStartBtn.setAttribute('aria-hidden', 'true');
+      loveRain.style.display = 'none';
+      loveRain.setAttribute('aria-hidden', 'true');
+      flipCard.classList.remove('flipped');
+      flipCard.style.cursor = 'pointer';
+    } else if(stage === 1) {
+      backTitle.textContent = messages[0].backTitle;
+      backText.textContent = messages[0].backText;
+      surpriseBtn.classList.remove('visible');
+      surpriseBtn.setAttribute('aria-hidden', 'true');
+      tapForMore.classList.remove('hidden');
+      tapForMore.style.opacity = '1';
+      tapForMore.style.display = 'block';
+      catContainer.style.display = 'none';
+      catContainer.setAttribute('aria-hidden', 'true');
+      backToStartBtn.style.display = 'none';
+      backToStartBtn.setAttribute('aria-hidden', 'true');
+      flipCard.classList.add('flipped');
+    } else if(stage === 2) {
+      frontTitle.textContent = messages[1].frontTitle;
+      frontText.textContent = messages[1].frontText;
+      backTitle.textContent = "";
+      backText.textContent = "";
+      surpriseBtn.classList.add('visible');
+      surpriseBtn.setAttribute('aria-hidden', 'false');
+      tapForMore.classList.add('hidden');
+      tapForMore.style.opacity = '0';
+      tapForMore.style.display = 'none';
+      catContainer.style.display = 'none';
+      catContainer.setAttribute('aria-hidden', 'true');
+      backToStartBtn.style.display = 'none';
+      backToStartBtn.setAttribute('aria-hidden', 'true');
+      flipCard.classList.remove('flipped');
+    } else if(stage === 3) {
+      catContainer.style.display = 'block';
+      catContainer.setAttribute('aria-hidden', 'false');
+      backToStartBtn.style.display = 'block';
+      backToStartBtn.setAttribute('aria-hidden', 'false');
+      surpriseBtn.classList.remove('visible');
+      surpriseBtn.setAttribute('aria-hidden', 'true');
+      tapForMore.classList.add('hidden');
+      tapForMore.style.opacity = '0';
+      tapForMore.style.display = 'none';
+      loveRain.style.display = 'block';
+      loveRain.setAttribute('aria-hidden', 'false');
+      flipCard.style.cursor = 'default';
+    }
+  }
+
+  flipCard.addEventListener('click', () => {
+    if(stage >= 3) return;
+    if(stage === 0) {
+      stage = 1;
+      updateCard();
+    } else if(stage === 1) {
+      stage = 2;
+      updateCard();
+    }
+  });
+
+  surpriseBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    stage = 3;
+    updateCard();
+    startLoveRain();
+    catContainer.scrollIntoView({behavior:'smooth'});
+  });
+
+  backToStartBtn.addEventListener('click', () => {
+    stopLoveRain();
+    stage = 0;
+    updateCard();
+  });
+
+  catContainer.addEventListener('click', () => {
+    stopLoveRain();
+    stage = 0;
+    updateCard();
+  });
+
+  function createHeart() {
+    const heart = document.createElement('div');
+    heart.classList.add('heart');
+    heart.textContent = '❤️';
+    heart.style.left = Math.random() * window.innerWidth + 'px';
+    const duration = 3000 + Math.random() * 3000;
+    heart.style.animationDuration = `${duration}ms, ${duration}ms`;
+    loveRain.appendChild(heart);
+    heart.addEventListener('animationend', () => heart.remove());
+  }
+
+  let heartInterval;
+  function startLoveRain() {
+    if (heartInterval) return;
+    loveRain.style.display = "block";
+    loveRain.setAttribute("aria-hidden", "false");
+    heartInterval = setInterval(createHeart, 300);
+    setTimeout(() => {
+      clearInterval(heartInterval);
+      heartInterval = null;
+      loveRain.style.display = "none";
+      loveRain.setAttribute("aria-hidden", "true");
+    }, 12000);
+  }
+
+  function stopLoveRain() {
+    clearInterval(heartInterval);
+    heartInterval = null;
+    loveRain.innerHTML = '';
+    loveRain.style.display = "none";
+    loveRain.setAttribute("aria-hidden", "true");
+  }
+
+  flipCard.addEventListener('keydown', e => {
+    if(e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      flipCard.click();
+    }
+  });
+
+  updateCard();
+</script>
+
+</body>
+</html>
